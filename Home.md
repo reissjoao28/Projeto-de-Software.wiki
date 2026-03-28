@@ -1,4 +1,4 @@
-# Aqui está a primeira parte do nosso trabalho denominado "Projeto de Feira"
+# Aqui está o nosso trabalho denominado "Projeto de Feira"
 
 ### Alunos 
 - João Victor Reiss / 10723789
