@@ -133,3 +133,90 @@ classDiagram
 
 ```
 
+
+```mermaid
+
+sequenceDiagram
+    actor Assinante
+    participant S as Sistema
+    participant A as AutenticacaoSMS
+    participant C as CatalogoProdutos
+    participant CS as CestaSemanal
+    participant P as Pagamento
+    participant O as OperadoraCartao
+
+    rect rgb(15, 110, 86)
+        note over Assinante, A: Autenticação
+        Assinante ->> S: informa número de celular
+        S         ->> A: gera código de confirmação
+        A         -->> Assinante: envia código por SMS
+        Assinante ->> S: informa código recebido
+        S         ->> A: valida código informado
+        A         -->> S: código válido
+    end
+
+    rect rgb(10, 80, 60)
+        note over Assinante, S: Seleção de Plano
+        S         ->> S: busca relação de planos de assinatura
+        S         -->> Assinante: exibe planos disponíveis
+        Assinante ->> S: seleciona e confirma plano desejado
+        S         ->> S: armazena plano selecionado
+    end
+
+    rect rgb(15, 110, 86)
+        note over Assinante, CS: Seleção de Frutas
+        S         ->> C: busca itens do tipo fruta e quantidades permitidas
+        C         -->> S: retorna lista de frutas disponíveis
+        S         -->> Assinante: exibe frutas disponíveis
+        Assinante ->> S: escolhe frutas e confirma
+        S         ->> CS: armazena frutas escolhidas na cesta
+    end
+
+    rect rgb(10, 80, 60)
+        note over Assinante, CS: Seleção de Legumes
+        S         ->> C: busca itens do tipo legume e quantidades permitidas
+        C         -->> S: retorna lista de legumes disponíveis
+        S         -->> Assinante: exibe legumes disponíveis
+        Assinante ->> S: escolhe legumes e confirma
+        S         ->> CS: armazena legumes escolhidos na cesta
+    end
+
+    rect rgb(15, 110, 86)
+        note over Assinante, CS: Seleção de Verduras
+        S         ->> C: busca itens do tipo verdura e quantidades permitidas
+        C         -->> S: retorna lista de verduras disponíveis
+        S         -->> Assinante: exibe verduras disponíveis
+        Assinante ->> S: escolhe verduras e confirma
+        S         ->> CS: armazena verduras escolhidas na cesta
+    end
+
+    rect rgb(10, 80, 60)
+        note over Assinante, CS: Confirmação da Cesta e Endereço
+        S         ->> CS: busca produtos da cesta
+        CS        -->> S: retorna cesta completa
+        S         -->> Assinante: exibe cesta e solicita endereço de entrega
+        Assinante ->> S: informa endereço e confirma cesta
+        S         ->> S: armazena endereço e produtos da cesta
+        S         ->> S: muda status para aguardando aprovação
+    end
+
+    rect rgb(15, 110, 86)
+        note over Assinante, O: Pagamento
+        S         -->> Assinante: exibe total e solicita dados de pagamento
+        Assinante ->> S: informa dados do cartão de crédito
+        S         ->> P: encaminha dados do cartão para validação
+        P         ->> O: solicita autorização do pagamento
+        O         -->> P: retorna autorização aprovada
+        P         -->> S: pagamento confirmado
+    end
+
+    rect rgb(10, 80, 60)
+        note over Assinante, S: Conclusão
+        S         ->> S: armazena dados do pagamento
+        S         ->> S: muda status da assinatura e da cesta para aprovado
+        S         ->> S: gera número de protocolo
+        S         -->> Assinante: exibe confirmação, dados da entrega e protocolo
+    end
+
+```
+
