@@ -22,7 +22,7 @@
 <img width="1444" height="604" alt="image" src="https://github.com/user-attachments/assets/9725dd50-6e7f-42e9-b885-110447bc281f" />
 
 
-## Diagrama
+## Diagrama de Dominio
 
 ```mermaid
 
@@ -133,6 +133,7 @@ classDiagram
 
 ```
 
+## Diagrama de Sequencia
 
 ```mermaid
 
