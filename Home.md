@@ -138,86 +138,88 @@ classDiagram
 ```mermaid
 
 sequenceDiagram
-    actor Assinante
-    participant S as Sistema
-    participant A as AutenticacaoSMS
-    participant C as CatalogoProdutos
-    participant CS as CestaSemanal
-    participant P as Pagamento
-    participant O as OperadoraCartao
+    actor LF as Assinante
+    participant GUI as guiAssinatura
+    participant CTL as «Controller» ctlAssinatura
+    participant GC as gerConta: Contas
+    participant COL as colA: Assinante
+    participant ASS as Lifeline2: Assinante
+    participant PLN as Lifeline3: Plano
+    participant CST as Lifeline4: Cesta
+    participant ASN as Lifeline5: Assinatura
+    participant ENT as Lifeline6: Entrega
+    participant ITC as Lifeline7: ItemCesta
+    participant PRD as Lifeline8: Produto
+    participant ITM as Lifeline10: Item
 
-    rect rgb(15, 110, 86)
-        note over Assinante, A: Autenticação
-        Assinante ->> S: informa número de celular
-        S         ->> A: gera código de confirmação
-        A         -->> Assinante: envia código por SMS
-        Assinante ->> S: informa código recebido
-        S         ->> A: valida código informado
-        A         -->> S: código válido
+    note over PRD: Polimorfismo — Produto pode ser<br/>Frutas, Legumes ou Verduras<br/>tratado como subClasses
+
+    %% ─────────────────────────────────────────
+    %% AUTENTICAÇÃO
+    %% ─────────────────────────────────────────
+
+    LF  ->> GUI: 1: registraFone
+    GUI ->> CTL: 2: CriarConta(nroFone)
+    CTL ->> GC:  3: criarConta(nroFone)
+    GC  ->> COL: 4: buscaFone(nroFone)
+    COL -->> GC: 5: naoAchou
+    GC  ->> ASS: 6: «create» criaAssinante
+    GC  ->> COL: 7: add(Assinante)
+    GC  ->> ASS: 8: geraCodigoAssinante(nroFone)
+    ASS ->> ASS: 11: geraCodeAssinatura()
+    ASS ->> ASS: 13: geraNotificacao(nroFone, msg)
+
+    LF  ->> GUI: 9: validaCodigo
+    GUI ->> CTL: 10: validaCodigo(nroFone, codigo)
+    CTL ->> GC:  12: validaCodigo(nroFone, codigo)
+    GC  ->> COL: 14: buscaFone(nroFone)
+    COL ->> ASS: 15: validaCodigo(codigo)
+    ASS -->> GC: 16: [ehValido = TRUE] mudaStatus(Status)
+    GC  ->> PLN: 17: buscaPlanos
+    PLN ->> CST: 18: buscaCestas
+    CST ->> ITC: 19: buscaItemCesta
+    ITC ->> PRD: 21: buscaDetalheProduto
+
+    %% ─────────────────────────────────────────
+    %% SELEÇÃO DE PLANO
+    %% ─────────────────────────────────────────
+
+    LF  ->> GUI: 20: definePlano
+    GUI ->> CTL: 22: definePlano(idAssinante, codPlano)
+    CTL ->> GC:  23: buscaPlano(codPlano)
+    GC  ->> COL: 24: buscaPlano(codPlano)
+    CTL ->> GC:  25: criarAssinatura(idAssinante)
+    GC  ->> ASN: 26: «create» criar
+    ASN ->> ASN: 27: atualizaAssinatura(assinante)
+    CTL ->> GC:  28: AtualizaPlano(idAssinatura, codPlano)
+    ASN ->> ASN: 29: adicionaPlano
+    ASN ->> ENT: 30: «create» criar
+
+    %% ─────────────────────────────────────────
+    %% SELEÇÃO DE ITENS (loop frutas, legumes, verduras)
+    %% ─────────────────────────────────────────
+
+    loop frutas, legumes, verduras
+        LF  ->> GUI: 31: adicionaItens
+        GUI ->> CTL: 32: adicionaItens(itens, qtde)
+        CTL ->> GC:  36: adicionaItens(itens, qtde)
+        GC  ->> ENT: 33: adicionaCesta(codPlano)
+        ENT ->> CST: 34: buscaCesta
+        CST -->> ENT: 35: getCesta
+        GC  ->> ENT: 38: configuraItens(Item, qtd)
+        ENT ->> ITC: 37: buscaItens
+        ITC ->> PRD: 39: getProduto(item)
+        ENT ->> ITM: 40: «create» criar
+        ITM ->> ITM: 41: atualiza(item, qtde)
+        ITM ->> ITC: 42: vinculaItem(item)
     end
 
-    rect rgb(10, 80, 60)
-        note over Assinante, S: Seleção de Plano
-        S         ->> S: busca relação de planos de assinatura
-        S         -->> Assinante: exibe planos disponíveis
-        Assinante ->> S: seleciona e confirma plano desejado
-        S         ->> S: armazena plano selecionado
-    end
+    %% ─────────────────────────────────────────
+    %% ENDEREÇO DE ENTREGA
+    %% ─────────────────────────────────────────
 
-    rect rgb(15, 110, 86)
-        note over Assinante, CS: Seleção de Frutas
-        S         ->> C: busca itens do tipo fruta e quantidades permitidas
-        C         -->> S: retorna lista de frutas disponíveis
-        S         -->> Assinante: exibe frutas disponíveis
-        Assinante ->> S: escolhe frutas e confirma
-        S         ->> CS: armazena frutas escolhidas na cesta
-    end
-
-    rect rgb(10, 80, 60)
-        note over Assinante, CS: Seleção de Legumes
-        S         ->> C: busca itens do tipo legume e quantidades permitidas
-        C         -->> S: retorna lista de legumes disponíveis
-        S         -->> Assinante: exibe legumes disponíveis
-        Assinante ->> S: escolhe legumes e confirma
-        S         ->> CS: armazena legumes escolhidos na cesta
-    end
-
-    rect rgb(15, 110, 86)
-        note over Assinante, CS: Seleção de Verduras
-        S         ->> C: busca itens do tipo verdura e quantidades permitidas
-        C         -->> S: retorna lista de verduras disponíveis
-        S         -->> Assinante: exibe verduras disponíveis
-        Assinante ->> S: escolhe verduras e confirma
-        S         ->> CS: armazena verduras escolhidas na cesta
-    end
-
-    rect rgb(10, 80, 60)
-        note over Assinante, CS: Confirmação da Cesta e Endereço
-        S         ->> CS: busca produtos da cesta
-        CS        -->> S: retorna cesta completa
-        S         -->> Assinante: exibe cesta e solicita endereço de entrega
-        Assinante ->> S: informa endereço e confirma cesta
-        S         ->> S: armazena endereço e produtos da cesta
-        S         ->> S: muda status para aguardando aprovação
-    end
-
-    rect rgb(15, 110, 86)
-        note over Assinante, O: Pagamento
-        S         -->> Assinante: exibe total e solicita dados de pagamento
-        Assinante ->> S: informa dados do cartão de crédito
-        S         ->> P: encaminha dados do cartão para validação
-        P         ->> O: solicita autorização do pagamento
-        O         -->> P: retorna autorização aprovada
-        P         -->> S: pagamento confirmado
-    end
-
-    rect rgb(10, 80, 60)
-        note over Assinante, S: Conclusão
-        S         ->> S: armazena dados do pagamento
-        S         ->> S: muda status da assinatura e da cesta para aprovado
-        S         ->> S: gera número de protocolo
-        S         -->> Assinante: exibe confirmação, dados da entrega e protocolo
-    end
+    LF  ->> GUI: 38: definirEntrega
+    GUI ->> CTL: 39: definirEntrega(idAssinante, Endereco)
 
 ```
 ## Diagrama de Classe de Projeto
