@@ -220,210 +220,74 @@ sequenceDiagram
     end
 
 ```
-## Diagrama de Classe
+## Diagrama de Classe de Projeto
 
 ```mermaid
-classDiagram
-    direction TB
+sequenceDiagram
+    actor LF as Assinante
+    participant GUI as guiAssinatura
+    participant CTL as «Controller» ctlAssinatura
+    participant GC as gerConta: Contas
+    participant COL as colA: Assinantes
+    participant ASS as Assinante
+    participant ASN as Assinatura
+    participant ENT as Entrega
 
     %% ─────────────────────────────────────────
-    %% BLOCO 1 — AUTENTICAÇÃO
+    %% AUTENTICAÇÃO
     %% ─────────────────────────────────────────
 
-    class Assinante {
-        -nome: String
-        -celular: String
-        -email: String
-        -validado: Boolean
-        +Assinante(nome: String, celular: String, email: String)
-        +getNome(): String
-        +getCelular(): String
-        +getEmail(): String
-        +isValidado(): Boolean
-        +setValidado(validado: Boolean): void
-    }
+    LF  ->> GUI: 1: registraFone
+    GUI ->> CTL: 2: CriarConta(nroFone)
+    CTL ->> GC:  3: criarConta(nroFone)
+    GC  ->> COL: 4: buscaFone(nroFone)
+    COL -->> GC: 5: naoAchou
+    GC  ->> ASS: 6: «create» criaAssinante
+    GC  ->> COL: 7: add(Assinante)
+    GC  ->> ASS: 8: geraCodigoAssinante(nroFone)
+    ASS ->> ASS: 11: geraCodeAssinatura()
+    ASS ->> ASS: 13: geraNotificacao(nroFone, msg)
 
-    class AutenticacaoSMS {
-        -codigo: String
-        -expiracao: DateTime
-        -tentativas: Integer
-        +AutenticacaoSMS(celular: String)
-        +gerarCodigo(): String
-        +validarCodigo(codigo: String): Boolean
-        +isExpirado(): Boolean
-        +incrementarTentativas(): void
-        +getTentativas(): Integer
-    }
-
-    Assinante "1" ..> "1" AutenticacaoSMS : autentica via
+    LF  ->> GUI: 9: validaCodigo
+    GUI ->> CTL: 10: validaCodigo(nroFone, codigo)
+    CTL ->> GC:  12: validaCodigo(nroFone, codigo)
+    GC  ->> COL: 14: buscaFone(nroFone)
+    COL ->> ASS: 15: validaCodigo(codigo)
+    ASS -->> GC: 16: [ehValido = TRUE] mudaStatus(Status)
+    GC  ->> COL: 17: buscaPlanos
 
     %% ─────────────────────────────────────────
-    %% BLOCO 2 — ASSINATURA E PLANO
+    %% SELEÇÃO DE PLANO
     %% ─────────────────────────────────────────
 
-    class Assinatura {
-        -numeroProtocolo: String
-        -dataInicio: Date
-        -status: Enum
-        -valorTotal: Decimal
-        +Assinatura(assinante: Assinante, plano: PlanoAssinatura)
-        +getNumeroProtocolo(): String
-        +getStatus(): Enum
-        +setStatus(status: Enum): void
-        +getValorTotal(): Decimal
-        +calcularTotal(): Decimal
-        +gerarProtocolo(): String
-    }
-
-    class PlanoAssinatura {
-        -nome: String
-        -descricao: String
-        -preco: Decimal
-        +PlanoAssinatura(nome: String, descricao: String, preco: Decimal)
-        +getNome(): String
-        +getDescricao(): String
-        +getPreco(): Decimal
-        +getCategorias(): List~CategoriaItem~
-    }
-
-    class CategoriaItem {
-        -nome: Enum
-        -qtdPermitida: Integer
-        +CategoriaItem(nome: Enum, qtdPermitida: Integer)
-        +getNome(): Enum
-        +getQtdPermitida(): Integer
-        +setQtdPermitida(qtd: Integer): void
-    }
-
-    Assinante       "1"  -->  "1..*" Assinatura     : realiza
-    Assinatura      "*"  -->  "1"    PlanoAssinatura : possui
-    PlanoAssinatura "1"  *--  "1..*" CategoriaItem   : define limites por
+    LF  ->> GUI: 20: definePlano
+    GUI ->> CTL: 22: definePlano(idAssinante, codPlano)
+    CTL ->> GC:  23: buscaPlano(codPlano)
+    GC  ->> COL: 24: buscaPlano(codPlano)
+    CTL ->> GC:  25: criarAssinatura(idAssinante)
+    GC  ->> ASN: 26: «create» criar
+    ASN ->> ASN: 27: atualizaAssinatura(assinante)
+    CTL ->> GC:  28: AtualizaPlano(idAssinatura, codPlano)
+    ASN ->> ASN: 29: adicionaPlano
+    GC  ->> ENT: 30: «create» criar
 
     %% ─────────────────────────────────────────
-    %% BLOCO 3 — ENTREGA
+    %% SELEÇÃO DE ITENS (loop frutas, legumes, verduras)
     %% ─────────────────────────────────────────
 
-    class Endereco {
-        -logradouro: String
-        -numero: String
-        -complemento: String
-        -bairro: String
-        -cep: String
-        +Endereco(logradouro: String, numero: String, cep: String)
-        +getLogradouro(): String
-        +getNumero(): String
-        +getComplemento(): String
-        +getBairro(): String
-        +getCep(): String
-        +validarCep(): Boolean
-    }
-
-    class PreferenciasEntrega {
-        -periodoEntrega: String
-        -instrucoes: String
-        -diasPreferidos: String
-        +PreferenciasEntrega(periodo: String, dias: String)
-        +getPeriodoEntrega(): String
-        +getInstrucoes(): String
-        +setInstrucoes(instrucoes: String): void
-        +getDiasPreferidos(): String
-    }
-
-    Assinatura "1" --> "1" Endereco            : define
-    Assinatura "1" --> "1" PreferenciasEntrega : define
+    loop frutas, legumes, verduras
+        LF  ->> GUI: 31: adicionaItens
+        GUI ->> CTL: 32: adicionaItens(itens, qtde)
+        CTL ->> GC:  36: adicionaItens(itens, qtde)
+        GC  ->> ENT: 33: adicionaCesta(codPlano)
+        ENT ->> ENT: 38: configuraItens(Item, qtd)
+    end
 
     %% ─────────────────────────────────────────
-    %% BLOCO 4 — CESTA E PRODUTOS
+    %% ENDEREÇO DE ENTREGA
     %% ─────────────────────────────────────────
 
-    class CestaSemanal {
-        -semana: Date
-        -status: Enum
-        -dataCriacao: Date
-        -total: Decimal
-        +CestaSemanal(semana: Date, assinatura: Assinatura)
-        +getSemana(): Date
-        +getStatus(): Enum
-        +setStatus(status: Enum): void
-        +getItens(): List~ItemCesta~
-        +adicionarItem(item: ItemCesta): void
-        +removerItem(item: ItemCesta): void
-        +calcularTotal(): Decimal
-    }
-
-    class ItemCesta {
-        -quantidade: Integer
-        -unidade: String
-        -valorUnitario: Decimal
-        +ItemCesta(produto: Produto, quantidade: Integer)
-        +getQuantidade(): Integer
-        +setQuantidade(qtd: Integer): void
-        +getUnidade(): String
-        +getValorUnitario(): Decimal
-        +calcularSubtotal(): Decimal
-    }
-
-    class CatalogoProdutos {
-        -semanaReferencia: Date
-        -dataAtualizacao: DateTime
-        -ativo: Boolean
-        +CatalogoProdutos(semana: Date)
-        +getSemanaReferencia(): Date
-        +isAtivo(): Boolean
-        +getProdutos(): List~Produto~
-        +getProdutosPorCategoria(categoria: Enum): List~Produto~
-        +adicionarProduto(produto: Produto): void
-    }
-
-    class Produto {
-        -nome: String
-        -descricao: String
-        -unidadeMedida: String
-        +Produto(nome: String, descricao: String, categoria: CategoriaItem)
-        +getNome(): String
-        +getDescricao(): String
-        +getUnidadeMedida(): String
-        +getCategoria(): CategoriaItem
-    }
-
-    Assinatura       "1"  -->  "1..*" CestaSemanal    : gera
-    CestaSemanal     "1"  *--  "1..*" ItemCesta        : contém
-    CatalogoProdutos "1"  *--  "1..*" Produto          : lista
-    ItemCesta        "*"  -->  "1"    Produto          : refere
-    Produto          "*"  -->  "1"    CategoriaItem    : pertence a
-
-    %% ─────────────────────────────────────────
-    %% BLOCO 5 — PAGAMENTO
-    %% ─────────────────────────────────────────
-
-    class Pagamento {
-        -numCartao: String
-        -titular: String
-        -validade: String
-        -status: Enum
-        -dataTransacao: DateTime
-        +Pagamento(numCartao: String, titular: String, validade: String)
-        +getNumCartao(): String
-        +getTitular(): String
-        +getValidade(): String
-        +getStatus(): Enum
-        +setStatus(status: Enum): void
-        +getDataTransacao(): DateTime
-        +isAprovado(): Boolean
-    }
-
-    class OperadoraCartao {
-        -nome: String
-        -codigoRetorno: String
-        -mensagemRetorno: String
-        +OperadoraCartao(nome: String)
-        +getNome(): String
-        +autorizarPagamento(pagamento: Pagamento): Boolean
-        +getCodigoRetorno(): String
-        +getMensagemRetorno(): String
-    }
-
-    Assinatura "1" --> "1" Pagamento       : gera
-    Pagamento  "*" --> "1" OperadoraCartao : validado por
+    LF  ->> GUI: 43: definirEntrega
+    GUI ->> CTL: 44: definirEntrega(idAssinante, Endereco)
 ```
 
