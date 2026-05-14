@@ -151,6 +151,8 @@ sequenceDiagram
     participant ITC as Lifeline7: ItemCesta
     participant PRD as Lifeline8: Produto
     participant ITM as Lifeline10: Item
+    participant PAG as Lifeline11: Pagamento
+    participant OPR as Lifeline12: OperadoraCartao
 
     note over PRD: Polimorfismo — Produto pode ser<br/>Frutas, Legumes ou Verduras<br/>tratado como subClasses
 
@@ -196,7 +198,7 @@ sequenceDiagram
     ASN ->> ENT: 30: «create» criar
 
     %% ─────────────────────────────────────────
-    %% SELEÇÃO DE ITENS (loop frutas, legumes, verduras)
+    %% SELEÇÃO DE ITENS
     %% ─────────────────────────────────────────
 
     loop frutas, legumes, verduras
@@ -220,6 +222,34 @@ sequenceDiagram
 
     LF  ->> GUI: 38: definirEntrega
     GUI ->> CTL: 39: definirEntrega(idAssinante, Endereco)
+    CTL ->> GC:  40: salvaEndereco(idAssinante, Endereco)
+    GC  ->> ENT: 41: atualizaEndereco(Endereco)
+
+    %% ─────────────────────────────────────────
+    %% PAGAMENTO
+    %% ─────────────────────────────────────────
+
+    CTL -->> LF: 42: exibeTotalAssinatura
+    LF  ->> GUI: 43: informaDadosCartao(numCartao, titular, validade)
+    GUI ->> CTL: 44: processaPagamento(idAssinatura, dadosCartao)
+    CTL ->> GC:  45: criarPagamento(idAssinatura, dadosCartao)
+    GC  ->> PAG: 46: «create» criar
+    PAG ->> OPR: 47: autorizarPagamento(dadosCartao)
+    OPR -->> PAG: 48: [aprovado] retornaAutorizacao(codigoRetorno)
+    PAG ->> PAG: 49: mudaStatus(APROVADO)
+    PAG -->> GC: 50: pagamentoConfirmado
+
+    %% ─────────────────────────────────────────
+    %% CONCLUSÃO E PROTOCOLO
+    %% ─────────────────────────────────────────
+
+    GC  ->> ASN: 51: mudaStatus(APROVADA)
+    GC  ->> CST: 52: mudaStatus(APROVADA)
+    ASN ->> ASN: 53: geraProtocolo()
+    ASN -->> GC: 54: retornaProtocolo(nroProtocolo)
+    GC  -->> CTL: 55: retornaDadosConfirmacao(nroProtocolo)
+    CTL -->> GUI: 56: exibeConfirmacao(nroProtocolo, dadosEntrega)
+    GUI -->> LF: 57: exibeMensagemSucesso(nroProtocolo, dadosEntrega)
 
 ```
 ## Diagrama de Classe de Projeto
