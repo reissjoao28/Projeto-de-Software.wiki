@@ -11,6 +11,8 @@
 
 - Link para a sequência de navegação --> https://www.figma.com/design/cJPx1a8KPjcNWioVmb20iX/Caminho-feliz?node-id=0-1&t=zE6NdgcD4UfTSbJ5-1
 
+-Link do vídeo da "Atividade PRJ 3 –Implementação doCenário do Caso de Uso" --> https://youtu.be/DQX7PlfUQIw
+
 ## Sequência de navegação:
 
 <img width="945" height="544" alt="image" src="https://github.com/user-attachments/assets/a10bc84b-ccd3-43a5-9765-00ee500af653" />
