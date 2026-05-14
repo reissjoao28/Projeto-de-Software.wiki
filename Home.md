@@ -5,7 +5,7 @@
 - Rafael Teodoro Cruz / 10723258
 
 ## Links
-- Link do vídeo "Protótipo(Sequencia de Telas) e Lista de Classes Candidatas Identificadas" --> https://youtu.be/3RRygmqRJhc
+- Link do vídeo "Protótipo e Lista de Classes Candidatas Identificadas" --> https://youtu.be/3RRygmqRJhc
 
 - Link do app feito --> https://shield-domain-57877423.figma.site/
 
