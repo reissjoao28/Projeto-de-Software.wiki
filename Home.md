@@ -337,7 +337,7 @@ classDiagram
         +buscaCestas() List~OpcaoPlano~
     }
 
-    %% ── OPÇÃO DE PLANO (antiga CategoriaItem / Cesta) ─────────
+    %% ── OPÇÃO DE PLANO ────────────────────────────────────────
     class OpcaoPlano {
         «entity»
         -id: Long
@@ -379,7 +379,6 @@ classDiagram
         -periodoEntrega: String
         -instrucoes: String
         -diasPreferidos: String
-        -endereco: Endereco
         +criar() void
         +adicionaCesta(codPlano: Long) void
         +configuraItens(item: Produto, qtd: Integer) void
@@ -408,7 +407,7 @@ classDiagram
         +mudaStatus(status: StatusEnum) void
     }
 
-    %% ── ITEM (instância na cesta) ─────────────────────────────
+    %% ── ITEM (instância selecionada pelo assinante) ───────────
     class Item {
         «entity»
         -id: Long
@@ -420,7 +419,7 @@ classDiagram
         +vinculaItem(item: ItemCesta) void
     }
 
-    %% ── ITEM CESTA (catálogo) ─────────────────────────────────
+    %% ── ITEM CESTA (template do catálogo) ────────────────────
     class ItemCesta {
         «entity»
         -id: Long
@@ -487,73 +486,36 @@ classDiagram
     }
 
     %% ══════════════════════════════════════════════════════════
-    %% ASSOCIAÇÕES (com navegabilidade — nível de projeto)
+    %% ASSOCIAÇÕES — linhas simples, sem seta de ponta
     %% ══════════════════════════════════════════════════════════
 
-    %% Boundary → Controller
-    guiAssinatura    "1" --> "1"    ctlAssinatura    : envia mensagens
+    guiAssinatura    "1"   --  "1"    ctlAssinatura
+    ctlAssinatura    "1"   --  "1"    GerContas
+    GerContas        "1"   --  "1"    ColAssinantes
+    ColAssinantes    "1"   --  "0..*" Assinante
+    GerContas        "1"   --  "0..*" PlanoAssinatura
+    GerContas        "1"   --  "0..*" Assinatura
+    GerContas        "1"   --  "0..*" Pagamento
 
-    %% Controller → Gerenciador
-    ctlAssinatura    "1" --> "1"    GerContas        : delega
+    Assinante        "1"   --  "1..*" Assinatura
+    Assinatura       "*"   --  "1"    PlanoAssinatura
+    Assinatura       "1"   *-- "1"    Entrega
+    Assinatura       "1"   --  "1"    Pagamento
+    Assinatura       "1"   --  "1"    Endereco
 
-    %% Gerenciador → Coleção
-    GerContas        "1" --> "1"    ColAssinantes    : gerencia
+    PlanoAssinatura  "1"   --  "1..*" OpcaoPlano
+    OpcaoPlano       "1"   --  "1..*" CategoriaItem
 
-    %% Coleção → Assinante
-    ColAssinantes    "1" --> "0..*" Assinante        : contém
+    Entrega          "1"   *-- "1..*" CestaSemanal
+    CestaSemanal     "1"   *-- "1..*" Item
 
-    %% Gerenciador → Plano
-    GerContas        "1" --> "0..*" PlanoAssinatura  : consulta
+    Item             "*"   --  "1"    ItemCesta
+    ItemCesta        "*"   --  "1"    Produto
+    Produto          "*"   --  "1"    CategoriaItem
+    CatalogoProdutos "1"   --  "1..*" Produto
 
-    %% Gerenciador → Assinatura
-    GerContas        "1" --> "0..*" Assinatura       : cria/gerencia
+    Pagamento        "*"   --  "1"    OperadoraCartao
 
-    %% Gerenciador → Pagamento
-    GerContas        "1" --> "0..*" Pagamento        : cria
-
-    %% Assinante → Assinatura
-    Assinante        "1" --> "1..*" Assinatura       : realiza
-
-    %% Assinatura → Plano
-    Assinatura       "*" --> "1"    PlanoAssinatura  : seleciona
-
-    %% Assinatura → Entrega (composição: Entrega criada junto com Assinatura)
-    Assinatura       "1" *--> "1"   Entrega          : compõe
-
-    %% Assinatura → Pagamento
-    Assinatura       "1" --> "1"    Pagamento        : gera
-
-    %% Plano → OpcaoPlano
-    PlanoAssinatura  "1" --> "1..*" OpcaoPlano       : oferece
-
-    %% OpcaoPlano → CategoriaItem
-    OpcaoPlano       "1" --> "1..*" CategoriaItem    : define limites por
-
-    %% Entrega → CestaSemanal (composição)
-    Entrega          "1" *--> "1..*" CestaSemanal    : compõe
-
-    %% Entrega → Endereco
-    Entrega          "1" --> "1"    Endereco         : usa
-
-    %% CestaSemanal → Item (composição)
-    CestaSemanal     "1" *--> "1..*" Item            : contém
-
-    %% Item → ItemCesta
-    Item             "*" --> "1"    ItemCesta        : vincula
-
-    %% ItemCesta → Produto
-    ItemCesta        "*" --> "1"    Produto          : refere
-
-    %% Produto → CategoriaItem
-    Produto          "*" --> "1"    CategoriaItem    : pertence a
-
-    %% CatalogoProdutos → Produto
-    CatalogoProdutos "1" --> "1..*" Produto          : lista
-
-    %% Pagamento → Operadora
-    Pagamento        "*" --> "1"    OperadoraCartao  : validado por
-
-    %% Herança Produto
     Produto <|-- Fruta
     Produto <|-- Legume
     Produto <|-- Verdura
