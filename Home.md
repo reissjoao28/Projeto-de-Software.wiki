@@ -254,71 +254,308 @@ sequenceDiagram
 ## Diagrama de Classe de Projeto
 
 ```mermaid
-sequenceDiagram
-    actor LF as Assinante
-    participant GUI as guiAssinatura
-    participant CTL as «Controller» ctlAssinatura
-    participant GC as gerConta: Contas
-    participant COL as colA: Assinantes
-    participant ASS as Assinante
-    participant ASN as Assinatura
-    participant ENT as Entrega
+classDiagram
+    direction TB
 
-    %% ─────────────────────────────────────────
-    %% AUTENTICAÇÃO
-    %% ─────────────────────────────────────────
+    %% ── BOUNDARY ──────────────────────────────────────────────
+    class guiAssinatura {
+        «boundary»
+        +registraFone(nroFone: String) void
+        +validaCodigo(nroFone: String, codigo: String) void
+        +definePlano(idAssinante: Long, codPlano: Long) void
+        +adicionaItens(itens: List, qtde: Integer) void
+        +definirEntrega(idAssinante: Long, endereco: Endereco) void
+        +informaDadosCartao(numCartao: String, titular: String, validade: String) void
+        +exibeConfirmacao(nroProtocolo: String, dadosEntrega: Entrega) void
+        +exibeMensagemSucesso(nroProtocolo: String, dadosEntrega: Entrega) void
+    }
 
-    LF  ->> GUI: 1: registraFone
-    GUI ->> CTL: 2: CriarConta(nroFone)
-    CTL ->> GC:  3: criarConta(nroFone)
-    GC  ->> COL: 4: buscaFone(nroFone)
-    COL -->> GC: 5: naoAchou
-    GC  ->> ASS: 6: «create» criaAssinante
-    GC  ->> COL: 7: add(Assinante)
-    GC  ->> ASS: 8: geraCodigoAssinante(nroFone)
-    ASS ->> ASS: 11: geraCodeAssinatura()
-    ASS ->> ASS: 13: geraNotificacao(nroFone, msg)
+    %% ── CONTROLLER ────────────────────────────────────────────
+    class ctlAssinatura {
+        «controller»
+        +criarConta(nroFone: String) void
+        +validaCodigo(nroFone: String, codigo: String) void
+        +definePlano(idAssinante: Long, codPlano: Long) void
+        +adicionaItens(itens: List, qtde: Integer) void
+        +definirEntrega(idAssinante: Long, endereco: Endereco) void
+        +processaPagamento(idAssinatura: Long, dadosCartao: DadosCartao) void
+        +exibeTotalAssinatura() Decimal
+    }
 
-    LF  ->> GUI: 9: validaCodigo
-    GUI ->> CTL: 10: validaCodigo(nroFone, codigo)
-    CTL ->> GC:  12: validaCodigo(nroFone, codigo)
-    GC  ->> COL: 14: buscaFone(nroFone)
-    COL ->> ASS: 15: validaCodigo(codigo)
-    ASS -->> GC: 16: [ehValido = TRUE] mudaStatus(Status)
-    GC  ->> COL: 17: buscaPlanos
+    %% ── GERENCIADOR ───────────────────────────────────────────
+    class GerContas {
+        «entity»
+        +criarConta(nroFone: String) Assinante
+        +validaCodigo(nroFone: String, codigo: String) Boolean
+        +buscaPlano(codPlano: Long) PlanoAssinatura
+        +criarAssinatura(idAssinante: Long) Assinatura
+        +atualizaPlano(idAssinatura: Long, codPlano: Long) void
+        +adicionaItens(itens: List, qtde: Integer) void
+        +salvaEndereco(idAssinante: Long, endereco: Endereco) void
+        +criarPagamento(idAssinatura: Long, dadosCartao: DadosCartao) Pagamento
+        +mudaStatusAssinatura(idAssinatura: Long, status: StatusEnum) void
+        +mudaStatusCesta(idCesta: Long, status: StatusEnum) void
+        +retornaDadosConfirmacao(nroProtocolo: String) ConfirmacaoDTO
+    }
 
-    %% ─────────────────────────────────────────
-    %% SELEÇÃO DE PLANO
-    %% ─────────────────────────────────────────
+    %% ── COLEÇÃO ───────────────────────────────────────────────
+    class ColAssinantes {
+        «entity»
+        -assinantes: List~Assinante~
+        +buscaFone(nroFone: String) Assinante
+        +buscaPlano(codPlano: Long) PlanoAssinatura
+        +add(assinante: Assinante) void
+    }
 
-    LF  ->> GUI: 20: definePlano
-    GUI ->> CTL: 22: definePlano(idAssinante, codPlano)
-    CTL ->> GC:  23: buscaPlano(codPlano)
-    GC  ->> COL: 24: buscaPlano(codPlano)
-    CTL ->> GC:  25: criarAssinatura(idAssinante)
-    GC  ->> ASN: 26: «create» criar
-    ASN ->> ASN: 27: atualizaAssinatura(assinante)
-    CTL ->> GC:  28: AtualizaPlano(idAssinatura, codPlano)
-    ASN ->> ASN: 29: adicionaPlano
-    GC  ->> ENT: 30: «create» criar
+    %% ── ASSINANTE ─────────────────────────────────────────────
+    class Assinante {
+        «entity»
+        -id: Long
+        -nome: String
+        -celular: String
+        -email: String
+        -validado: Boolean
+        -status: StatusEnum
+        -codigoAutenticacao: String
+        -expiracaoCodigo: DateTime
+        -tentativas: Integer
+        +geraCodigoAssinante(nroFone: String) void
+        +geraCodeAssinatura() String
+        +geraNotificacao(nroFone: String, msg: String) void
+        +validaCodigo(codigo: String) Boolean
+        +mudaStatus(status: StatusEnum) void
+    }
 
-    %% ─────────────────────────────────────────
-    %% SELEÇÃO DE ITENS (loop frutas, legumes, verduras)
-    %% ─────────────────────────────────────────
+    %% ── PLANO DE ASSINATURA ───────────────────────────────────
+    class PlanoAssinatura {
+        «entity»
+        -id: Long
+        -nome: String
+        -descricao: String
+        -preco: Decimal
+        +buscaPlanos() List~PlanoAssinatura~
+        +buscaCestas() List~OpcaoPlano~
+    }
 
-    loop frutas, legumes, verduras
-        LF  ->> GUI: 31: adicionaItens
-        GUI ->> CTL: 32: adicionaItens(itens, qtde)
-        CTL ->> GC:  36: adicionaItens(itens, qtde)
-        GC  ->> ENT: 33: adicionaCesta(codPlano)
-        ENT ->> ENT: 38: configuraItens(Item, qtd)
-    end
+    %% ── OPÇÃO DE PLANO (antiga CategoriaItem / Cesta) ─────────
+    class OpcaoPlano {
+        «entity»
+        -id: Long
+        -nome: String
+        -tamanho: Enum
+        -descricao: String
+        +buscaItemCesta() List~ItemCesta~
+        +getCesta() OpcaoPlano
+    }
 
-    %% ─────────────────────────────────────────
-    %% ENDEREÇO DE ENTREGA
-    %% ─────────────────────────────────────────
+    %% ── CATEGORIA DE ITEM ─────────────────────────────────────
+    class CategoriaItem {
+        «entity»
+        -id: Long
+        -nome: Enum
+        -qtdPermitida: Integer
+    }
 
-    LF  ->> GUI: 43: definirEntrega
-    GUI ->> CTL: 44: definirEntrega(idAssinante, Endereco)
+    %% ── ASSINATURA ────────────────────────────────────────────
+    class Assinatura {
+        «entity»
+        -id: Long
+        -numeroProtocolo: String
+        -dataInicio: Date
+        -status: StatusEnum
+        -valorTotal: Decimal
+        +criar(assinante: Assinante) void
+        +atualizaAssinatura(assinante: Assinante) void
+        +adicionaPlano(plano: PlanoAssinatura) void
+        +mudaStatus(status: StatusEnum) void
+        +geraProtocolo() String
+        +retornaProtocolo() String
+    }
+
+    %% ── ENTREGA ───────────────────────────────────────────────
+    class Entrega {
+        «entity»
+        -id: Long
+        -periodoEntrega: String
+        -instrucoes: String
+        -diasPreferidos: String
+        -endereco: Endereco
+        +criar() void
+        +adicionaCesta(codPlano: Long) void
+        +configuraItens(item: Produto, qtd: Integer) void
+        +atualizaEndereco(endereco: Endereco) void
+        +buscaCesta() OpcaoPlano
+    }
+
+    %% ── ENDEREÇO ──────────────────────────────────────────────
+    class Endereco {
+        «entity»
+        -logradouro: String
+        -numero: String
+        -complemento: String
+        -bairro: String
+        -cep: String
+    }
+
+    %% ── CESTA SEMANAL ─────────────────────────────────────────
+    class CestaSemanal {
+        «entity»
+        -id: Long
+        -semana: Date
+        -status: StatusEnum
+        -dataCriacao: Date
+        -total: Decimal
+        +mudaStatus(status: StatusEnum) void
+    }
+
+    %% ── ITEM (instância na cesta) ─────────────────────────────
+    class Item {
+        «entity»
+        -id: Long
+        -quantidade: Integer
+        -unidade: String
+        -valorUnitario: Decimal
+        +criar() void
+        +atualiza(item: Produto, qtde: Integer) void
+        +vinculaItem(item: ItemCesta) void
+    }
+
+    %% ── ITEM CESTA (catálogo) ─────────────────────────────────
+    class ItemCesta {
+        «entity»
+        -id: Long
+        -quantidade: Integer
+        -unidade: String
+        -valorUnitario: Decimal
+        +buscaItens() List~ItemCesta~
+        +buscaDetalheProduto() Produto
+    }
+
+    %% ── PRODUTO (abstrato) ────────────────────────────────────
+    class Produto {
+        «entity»
+        -id: Long
+        -nome: String
+        -descricao: String
+        -unidadeMedida: String
+        +getProduto(item: ItemCesta) Produto
+    }
+
+    %% ── SUBCLASSES DE PRODUTO ─────────────────────────────────
+    class Fruta {
+        «entity»
+    }
+    class Legume {
+        «entity»
+    }
+    class Verdura {
+        «entity»
+    }
+
+    %% ── CATÁLOGO ──────────────────────────────────────────────
+    class CatalogoProdutos {
+        «entity»
+        -semanaReferencia: Date
+        -dataAtualizacao: DateTime
+        -ativo: Boolean
+        +listarProdutos() List~Produto~
+    }
+
+    %% ── PAGAMENTO ─────────────────────────────────────────────
+    class Pagamento {
+        «entity»
+        -id: Long
+        -numCartao: String
+        -titular: String
+        -validade: String
+        -status: StatusEnum
+        -dataTransacao: DateTime
+        +criar(dadosCartao: DadosCartao) void
+        +autorizarPagamento(dadosCartao: DadosCartao) void
+        +mudaStatus(status: StatusEnum) void
+        +pagamentoConfirmado() Boolean
+    }
+
+    %% ── OPERADORA ─────────────────────────────────────────────
+    class OperadoraCartao {
+        «entity»
+        -nome: String
+        -codigoRetorno: String
+        -mensagemRetorno: String
+        +autorizarPagamento(dadosCartao: DadosCartao) RetornoAutorizacao
+        +retornaAutorizacao(codigoRetorno: String) RetornoAutorizacao
+    }
+
+    %% ══════════════════════════════════════════════════════════
+    %% ASSOCIAÇÕES (com navegabilidade — nível de projeto)
+    %% ══════════════════════════════════════════════════════════
+
+    %% Boundary → Controller
+    guiAssinatura    "1" --> "1"    ctlAssinatura    : envia mensagens
+
+    %% Controller → Gerenciador
+    ctlAssinatura    "1" --> "1"    GerContas        : delega
+
+    %% Gerenciador → Coleção
+    GerContas        "1" --> "1"    ColAssinantes    : gerencia
+
+    %% Coleção → Assinante
+    ColAssinantes    "1" --> "0..*" Assinante        : contém
+
+    %% Gerenciador → Plano
+    GerContas        "1" --> "0..*" PlanoAssinatura  : consulta
+
+    %% Gerenciador → Assinatura
+    GerContas        "1" --> "0..*" Assinatura       : cria/gerencia
+
+    %% Gerenciador → Pagamento
+    GerContas        "1" --> "0..*" Pagamento        : cria
+
+    %% Assinante → Assinatura
+    Assinante        "1" --> "1..*" Assinatura       : realiza
+
+    %% Assinatura → Plano
+    Assinatura       "*" --> "1"    PlanoAssinatura  : seleciona
+
+    %% Assinatura → Entrega (composição: Entrega criada junto com Assinatura)
+    Assinatura       "1" *--> "1"   Entrega          : compõe
+
+    %% Assinatura → Pagamento
+    Assinatura       "1" --> "1"    Pagamento        : gera
+
+    %% Plano → OpcaoPlano
+    PlanoAssinatura  "1" --> "1..*" OpcaoPlano       : oferece
+
+    %% OpcaoPlano → CategoriaItem
+    OpcaoPlano       "1" --> "1..*" CategoriaItem    : define limites por
+
+    %% Entrega → CestaSemanal (composição)
+    Entrega          "1" *--> "1..*" CestaSemanal    : compõe
+
+    %% Entrega → Endereco
+    Entrega          "1" --> "1"    Endereco         : usa
+
+    %% CestaSemanal → Item (composição)
+    CestaSemanal     "1" *--> "1..*" Item            : contém
+
+    %% Item → ItemCesta
+    Item             "*" --> "1"    ItemCesta        : vincula
+
+    %% ItemCesta → Produto
+    ItemCesta        "*" --> "1"    Produto          : refere
+
+    %% Produto → CategoriaItem
+    Produto          "*" --> "1"    CategoriaItem    : pertence a
+
+    %% CatalogoProdutos → Produto
+    CatalogoProdutos "1" --> "1..*" Produto          : lista
+
+    %% Pagamento → Operadora
+    Pagamento        "*" --> "1"    OperadoraCartao  : validado por
+
+    %% Herança Produto
+    Produto <|-- Fruta
+    Produto <|-- Legume
+    Produto <|-- Verdura
 ```
 
