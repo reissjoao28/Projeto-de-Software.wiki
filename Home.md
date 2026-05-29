@@ -63,10 +63,10 @@ class CategoriaItem {
     -nome: Enum
     -qtdPermitida: Integer
 }
-Assinante "1" -- "1..*" Assinatura : realiza
-Assinatura "*" -- "1" PlanoAssinatura : possui
-PlanoAssinatura "1" -- "1..*" OpcaoPlano : oferece
-OpcaoPlano "1" -- "1..*" CategoriaItem : define limites por
+Assinante "1" -- "1..*" Assinatura : contrata
+Assinatura "*" -- "1" PlanoAssinatura : seleciona
+PlanoAssinatura "1" *-- "1..*" OpcaoPlano : oferece
+OpcaoPlano "1" *-- "1..*" CategoriaItem : define limites por
 %% ENTREGA
 class Endereco
 class PreferenciasEntrega
@@ -91,7 +91,7 @@ class Produto {
     -unidadeMedida: String
 }
 Assinatura "1" -- "1..*" CestaSemanal : gera
-CestaSemanal "1" -- "1..*" ItemCesta : contém
+CestaSemanal "1" *-- "1.." ItemCesta : contém
 CatalogoProdutos "1" -- "1..*" Produto : lista
 ItemCesta "*" -- "1" Produto : refere
 Produto "*" -- "1" CategoriaItem : pertence a
