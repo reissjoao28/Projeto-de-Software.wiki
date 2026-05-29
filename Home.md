@@ -26,9 +26,9 @@
 
 ## Diagrama de Dominio
 
+qual a diferença desse:
 ```mermaid
 classDiagram
-
 %% AUTENTICAÇÃO
 class Assinante {
     -nome: String
