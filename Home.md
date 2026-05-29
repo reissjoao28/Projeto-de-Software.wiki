@@ -27,109 +27,83 @@
 ## Diagrama de Dominio
 
 ```mermaid
-
 classDiagram
-    direction TB
 
-    class Assinante {
-        -nome: String
-        -celular: String
-        -email: String
-        -validado: Boolean
-    }
-    class AutenticacaoSMS {
-        -codigo: String
-        -expiracao: DateTime
-        -tentativas: Integer
-    }
-    Assinante "1" -- "1" AutenticacaoSMS : autentica via
+%% AUTENTICAÇÃO
+class Assinante {
+    -nome: String
+    -celular: String
+    -email: String
+    -validado: Boolean
+}
+class AutenticacaoSMS {
+    -codigo: String
+    -expiracao: DateTime
+    -tentativas: Integer
+}
+Assinante "1" -- "1" AutenticacaoSMS : autentica via
 
-    class Assinatura {
-        -numeroProtocolo: String
-        -dataInicio: Date
-        -status: Enum
-        -valorTotal: Decimal
-    }
-    class PlanoAssinatura {
-        -nome: String
-        -descricao: String
-        -preco: Decimal
-    }
-    class OpcaoPlano {
-        -nome: String
-        -descricao: String
-        -tamanho: Enum
-    }
-    class CategoriaItem {
-        -nome: Enum
-        -qtdPermitida: Integer
-    }
+%% ASSINATURA / PLANO
+class Assinatura {
+    -numeroProtocolo: String
+    -dataInicio: Date
+    -status: Enum
+    -valorTotal: Decimal
+}
+class PlanoAssinatura {
+    -nome: String
+    -descricao: String
+    -preco: Decimal
+}
+class OpcaoPlano {
+    -nome: String
+    -tamanho: Enum
+    -descricao: String
+}
+class CategoriaItem {
+    -nome: Enum
+    -qtdPermitida: Integer
+}
+Assinante "1" -- "1..*" Assinatura : realiza
+Assinatura "*" -- "1" PlanoAssinatura : possui
+PlanoAssinatura "1" *-- "1..*" OpcaoPlano : oferece
+OpcaoPlano "1" *-- "1..*" CategoriaItem : define limites por
 
-    Assinante       "1"   --  "1..*" Assinatura     : contrata
-    Assinatura      "*"   --  "1"    PlanoAssinatura : seleciona
-    PlanoAssinatura "1"   --  "1..*" OpcaoPlano      : oferece
-    OpcaoPlano      "1"   --  "1..*" CategoriaItem   : define limites por
+%% ENTREGA
+class Endereco { ... }
+class PreferenciasEntrega { ... }
+Assinatura "1" -- "1" Endereco : define
+Assinatura "1" -- "1" PreferenciasEntrega : define
 
-    class Endereco {
-        -logradouro: String
-        -numero: String
-        -complemento: String
-        -bairro: String
-        -cep: String
-    }
-    class PreferenciasEntrega {
-        -periodoEntrega: String
-        -instrucoes: String
-        -diasPreferidos: String
-    }
+%% CESTA
+class CestaSemanal {
+    -semana: Date
+    -status: Enum
+    -dataCriacao: Date
+    -total: Decimal
+}
+class ItemCesta {
+    -quantidade: Integer
+    -unidade: String
+    -valorUnitario: Decimal
+}
+class CatalogoProdutos { ... }
+class Produto {
+    -nome: String
+    -descricao: String
+    -unidadeMedida: String
+}
+Assinatura "1" -- "1..*" CestaSemanal : gera
+CestaSemanal "1" *-- "1.." ItemCesta : contém
+CatalogoProdutos "1" -- "1.." Produto : lista
+ItemCesta "*" -- "1" Produto : refere
+Produto "*" -- "1" CategoriaItem : pertence a
 
-    Assinatura "1" -- "1" Endereco            : define
-    Assinatura "1" -- "1" PreferenciasEntrega : define
-
-    class CestaSemanal {
-        -semana: Date
-        -status: Enum
-        -dataCriacao: Date
-        -total: Decimal
-    }
-    class ItemCesta {
-        -quantidade: Integer
-        -unidade: String
-        -valorUnitario: Decimal
-    }
-    class CatalogoProdutos {
-        -semanaReferencia: Date
-        -dataAtualizacao: DateTime
-        -ativo: Boolean
-    }
-    class Produto {
-        -nome: String
-        -descricao: String
-        -unidadeMedida: String
-    }
-
-    Assinatura       "1"  --  "1..*" CestaSemanal    : gera
-    CestaSemanal     "1"  *--  "1..*" ItemCesta       : contém
-    CatalogoProdutos "1"  --  "1..*" Produto          : lista
-    ItemCesta        "*"  --  "1"    Produto          : refere
-    Produto          "*"  --  "1"    CategoriaItem    : pertence a
-
-    class Pagamento {
-        -numCartao: String
-        -titular: String
-        -validade: String
-        -status: Enum
-        -dataTransacao: DateTime
-    }
-    class OperadoraCartao {
-        -nome: String
-        -codigoRetorno: String
-        -mensagemRetorno: String
-    }
-
-    Assinatura "1" -- "1" Pagamento       : gera
-    Pagamento  "*" -- "1" OperadoraCartao : validado por
-
+%% PAGAMENTO
+class Pagamento { ... }
+class OperadoraCartao { ... }
+Assinatura "1" -- "1" Pagamento : gera
+Pagamento "*" -- "1" OperadoraCartao : validado por
 ```
 
 ## Diagrama de Sequencia
