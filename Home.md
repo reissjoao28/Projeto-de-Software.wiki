@@ -26,6 +26,8 @@
 
 ## Diagrama de Dominio
 
+```mermaid
+
 %% AUTENTICAÇÃO
 
 class Assinante {
@@ -114,6 +116,7 @@ Assinatura "1" -- "1" Endereco : define
 
 Assinatura "1" -- "1" PreferenciasEntrega : define
 
+```
 
 %% CESTA
 
