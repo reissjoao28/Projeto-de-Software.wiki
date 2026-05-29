@@ -62,7 +62,8 @@ class CategoriaItem {
     -nome: Enum
     -qtdPermitida: Integer
 }
-Assinante "1" -- "1..*" Assinatura : contrata
+Assinante "1" -- "1..*" PlanoAssinatura : contrata
+Assinante "1" -- "1..*" Assinatura : realiza
 Assinatura "*" -- "1" PlanoAssinatura : seleciona
 PlanoAssinatura "1" *-- "1..*" OpcaoPlano : oferece
 OpcaoPlano "1" *-- "1..*" CategoriaItem : define limites por
