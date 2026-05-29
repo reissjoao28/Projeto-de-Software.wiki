@@ -42,6 +42,7 @@ class AutenticacaoSMS {
     -tentativas: Integer
 }
 Assinante "1" -- "1" AutenticacaoSMS : autentica via
+
 %% ASSINATURA / PLANO
 class Assinatura {
     -numeroProtocolo: String
@@ -63,15 +64,17 @@ class CategoriaItem {
     -nome: Enum
     -qtdPermitida: Integer
 }
-Assinante "1" -- "1..*" Assinatura : contrata
-Assinatura "*" -- "1" PlanoAssinatura : seleciona
-PlanoAssinatura "1" -- "1..*" OpcaoPlano : oferece
-OpcaoPlano "1" -- "1..*" CategoriaItem : define limites por
+Assinante "1" -- "1..*" Assinatura : realiza
+Assinatura "*" -- "1" PlanoAssinatura : possui
+PlanoAssinatura "1" *-- "1..*" OpcaoPlano : oferece
+OpcaoPlano "1" *-- "1..*" CategoriaItem : define limites por
+
 %% ENTREGA
-class Endereco
-class PreferenciasEntrega
+class Endereco { ... }
+class PreferenciasEntrega { ... }
 Assinatura "1" -- "1" Endereco : define
 Assinatura "1" -- "1" PreferenciasEntrega : define
+
 %% CESTA
 class CestaSemanal {
     -semana: Date
@@ -84,20 +87,21 @@ class ItemCesta {
     -unidade: String
     -valorUnitario: Decimal
 }
-class CatalogoProdutos
+class CatalogoProdutos { ... }
 class Produto {
     -nome: String
     -descricao: String
     -unidadeMedida: String
 }
 Assinatura "1" -- "1..*" CestaSemanal : gera
-CestaSemanal "1" *-- "1..*" ItemCesta : contém
-CatalogoProdutos "1" -- "1..*" Produto : lista
+CestaSemanal "1" *-- "1.." ItemCesta : contém
+CatalogoProdutos "1" -- "1.." Produto : lista
 ItemCesta "*" -- "1" Produto : refere
 Produto "*" -- "1" CategoriaItem : pertence a
+
 %% PAGAMENTO
-class Pagamento
-class OperadoraCartao
+class Pagamento { ... }
+class OperadoraCartao { ... }
 Assinatura "1" -- "1" Pagamento : gera
 Pagamento "*" -- "1" OperadoraCartao : validado por
 ```
